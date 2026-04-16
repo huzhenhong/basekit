@@ -1,0 +1,70 @@
+# basekit Codex Instructions
+
+## Project Role
+This repository is the `basekit` SDK project in a Conan 2.x + CMake architecture.
+`/workspace/app_project` is the business-side consumer project.
+
+## Build Defaults
+- C++ standard is fixed at C++17.
+- Default local build entrypoint: `./scripts/dev_build.sh`
+- Supported build modes:
+  - `./scripts/dev_build.sh`
+  - `./scripts/dev_build.sh debug`
+  - `./scripts/dev_build.sh both`
+- Do not introduce ad-hoc build directories.
+- Conan/CMake build output layout is:
+  - `build/conan/Release`
+  - `build/conan/Debug`
+
+## Dependency Rules
+- `basekit` may depend on third-party libraries through Conan only.
+- Do not vendor third-party source code.
+- Do not use git submodules.
+- `basekit` uses version ranges in `conanfile.py`.
+- `app_project` is the final version source of truth and pins exact versions.
+- Business code should consume `basekit` only, not third-party libraries directly.
+
+## Component Rules
+- Public components:
+  - `basekit::core`
+  - `basekit::log`
+  - `basekit::config`
+  - `basekit::fmt`
+  - `basekit::cli11`
+  - `basekit::tracy`
+- Keep component boundaries clean.
+- Do not expose Quill, toml++, or nlohmann/json headers from public SDK headers.
+- Use PImpl or other private implementation boundaries for wrapped dependencies.
+
+## CMake / Conan Rules
+- Prefer explicit CMake commands after `conan install`.
+- Use `conan create` for package validation and `test_package`.
+- Preserve editable mode support.
+- Do not break generated export headers or component install/export rules.
+
+## Code Organization
+- `examples/` contains usage examples only.
+- `tests/` contains Catch2-based local tests.
+- `benchmark/` contains Google Benchmark targets.
+- `test_package/` is only for Conan package validation.
+- Do not mix these responsibilities.
+
+## Formatting and Diagnostics
+- Follow `.clang-format`.
+- Follow `.clang-tidy`.
+- Follow `.clangd`.
+- Do not manually restyle code against `.clang-format`.
+- Keep code ASCII unless the file already requires non-ASCII.
+
+## Editing Rules
+- Prefer minimal, targeted changes.
+- Do not rewrite unrelated files.
+- Do not remove existing componentization.
+- Do not change package names, target names, or directory layout without a clear reason.
+- Keep docs in both English and Chinese when updating user-facing workflow docs.
+
+## Validation
+When making code changes, prefer validating with the smallest relevant command:
+- build: `./scripts/dev_build.sh`
+- debug build: `./scripts/dev_build.sh debug`
+- package validation: `conan create . --build=missing -s compiler.cppstd=17`

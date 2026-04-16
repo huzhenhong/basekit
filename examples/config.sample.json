@@ -1,0 +1,6 @@
+{
+  "service": {
+    "name": "basekit-example",
+    "port": 9100
+  }
+}
