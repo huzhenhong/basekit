@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <fmt/format.h>
+#include <basekit/ext/bk_fmt.h>
 
 TEST_CASE("fmt passthrough formats strings")
 {

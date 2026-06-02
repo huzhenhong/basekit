@@ -1,6 +1,7 @@
 from conan import ConanFile
 from conan.tools.build import check_min_cppstd
 from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain
+from conan.tools.files import save
 import os
 
 
@@ -112,10 +113,68 @@ class BasekitConan(ConanFile):
     def package(self):
         cmake = CMake(self)
         cmake.install()
+        extras_path = os.path.join(self.package_folder, "lib", "cmake", "basekit", "basekitExtras.cmake")
+        save(self, extras_path, self._render_extras_module())
+
+    def _render_extras_module(self):
+        def _normalize_paths(dep_name, paths):
+            root = str(self.dependencies[dep_name].package_path)
+            normalized = [os.path.join(root, path).replace("\\", "/") for path in paths]
+            return ";".join(normalized)
+
+        def _render_header_only_alias(alias_name, dep_name):
+            dep_cpp_info = self.dependencies[dep_name].cpp_info.aggregated_components()
+            include_dirs = _normalize_paths(dep_name, dep_cpp_info.includedirs)
+            return f"""if(NOT TARGET {alias_name})
+    add_library({alias_name} INTERFACE IMPORTED)
+    set_property(TARGET {alias_name} PROPERTY INTERFACE_INCLUDE_DIRECTORIES "{include_dirs}")
+endif()
+"""
+
+        def _render_library_alias(alias_name, dep_name):
+            dep_cpp_info = self.dependencies[dep_name].cpp_info.aggregated_components()
+            include_dirs = _normalize_paths(dep_name, dep_cpp_info.includedirs)
+            lib_dirs = _normalize_paths(dep_name, dep_cpp_info.libdirs)
+            libs = list(dep_cpp_info.libs)
+
+            lines = [f"if(NOT TARGET {alias_name})", f"    add_library({alias_name} INTERFACE IMPORTED)"]
+            if include_dirs:
+                lines.append(
+                    f'    set_property(TARGET {alias_name} PROPERTY INTERFACE_INCLUDE_DIRECTORIES "{include_dirs}")'
+                )
+            if lib_dirs:
+                lines.append(f'    set(_{dep_name}_lib_dirs "{lib_dirs}")')
+            resolved = []
+            for index, lib_name in enumerate(libs):
+                var_name = f"_{dep_name}_lib_{index}"
+                lines.append(
+                    f'    find_library({var_name} NAMES {lib_name} PATHS ${{_{dep_name}_lib_dirs}} NO_DEFAULT_PATH REQUIRED)'
+                )
+                resolved.append(f"${{{var_name}}}")
+            if resolved:
+                joined = ";".join(resolved)
+                lines.append(
+                    f'    set_property(TARGET {alias_name} PROPERTY INTERFACE_LINK_LIBRARIES "{joined}")'
+                )
+            lines.append("endif()")
+            return "\n".join(lines) + "\n"
+
+        return (
+            _render_header_only_alias("basekit::cli11", "cli11")
+            + "\n"
+            + _render_library_alias("basekit::fmt", "fmt")
+            + "\n"
+            + _render_library_alias("basekit::tracy", "tracy")
+        )
 
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "basekit")
         self.cpp_info.set_property("cmake_target_name", "basekit::basekit")
+        self.cpp_info.set_property(
+            "cmake_build_modules",
+            [os.path.join("lib", "cmake", "basekit", "basekitExtras.cmake")],
+        )
+        self.cpp_info.requires = ["fmt::fmt", "cli11::cli11", "tracy::TracyClient"]
 
         self.cpp_info.components["core"].set_property("cmake_target_name", "basekit::core")
         self.cpp_info.components["core"].libs = ["basekit_core"]
@@ -131,12 +190,3 @@ class BasekitConan(ConanFile):
             "tomlplusplus::tomlplusplus",
             "nlohmann_json::nlohmann_json",
         ]
-
-        self.cpp_info.components["cli11"].set_property("cmake_target_name", "basekit::cli11")
-        self.cpp_info.components["cli11"].requires = ["cli11::cli11"]
-
-        self.cpp_info.components["fmt"].set_property("cmake_target_name", "basekit::fmt")
-        self.cpp_info.components["fmt"].requires = ["fmt::fmt"]
-
-        self.cpp_info.components["tracy"].set_property("cmake_target_name", "basekit::tracy")
-        self.cpp_info.components["tracy"].requires = ["tracy::TracyClient"]

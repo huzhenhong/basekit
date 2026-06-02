@@ -1,0 +1,25 @@
+include(CMakeFindDependencyMacro)
+
+find_dependency(fmt REQUIRED)
+find_dependency(CLI11 REQUIRED)
+find_dependency(Tracy REQUIRED)
+
+# Package-mode fallback bridge for pure passthrough targets.
+# Source-tree and normal install-tree usage should already get these targets
+# from exported INTERFACE proxy targets. Keep this file as a consumer-side
+# safety net for Conan package mode.
+
+if(NOT TARGET basekit::fmt AND TARGET fmt::fmt)
+    add_library(basekit::fmt INTERFACE IMPORTED)
+    set_property(TARGET basekit::fmt PROPERTY INTERFACE_LINK_LIBRARIES fmt::fmt)
+endif()
+
+if(NOT TARGET basekit::cli11 AND TARGET CLI11::CLI11)
+    add_library(basekit::cli11 INTERFACE IMPORTED)
+    set_property(TARGET basekit::cli11 PROPERTY INTERFACE_LINK_LIBRARIES CLI11::CLI11)
+endif()
+
+if(NOT TARGET basekit::tracy AND TARGET Tracy::TracyClient)
+    add_library(basekit::tracy INTERFACE IMPORTED)
+    set_property(TARGET basekit::tracy PROPERTY INTERFACE_LINK_LIBRARIES Tracy::TracyClient)
+endif()

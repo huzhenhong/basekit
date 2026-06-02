@@ -1,10 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <CLI/CLI.hpp>
 #include <basekit/config/config_store.h>
 #include <basekit/core/version.h>
+#include <basekit/ext/bk_cli11.h>
+#include <basekit/ext/bk_fmt.h>
 #include <basekit/log/logger.h>
-#include <fmt/format.h>
 
 #include <string>
 

@@ -20,6 +20,12 @@
 - `cmake` 负责本地 configure / build
 - `conan create` 只用于包构建与包验证
 
+透传分层：
+
+- 面向编写者的透传入口头位于 `include/basekit/ext/`
+- 本地和普通安装树优先使用导出的 `INTERFACE proxy`
+- Conan package 态通过 `basekitExtras.cmake` 为纯透传 target 提供兜底桥接
+
 本地可选目标开关：
 
 - `BASEKIT_BUILD_EXAMPLES=ON` 启用 `examples/`
@@ -50,6 +56,8 @@ cd /workspace/basekit
 - `basekit/0.1.0` 被导出到 Conan cache
 - `basekit` 共享库成功打包
 - `test_package` 通过
+- package 形态下的 `basekit::cli11`、`basekit::fmt`、`basekit::tracy` 由 `basekitExtras.cmake` 桥接提供
+- package consumer 也可以直接包含 `basekit/ext/bk_cli11.h`、`basekit/ext/bk_fmt.h`、`basekit/ext/bk_tracy.h`
 
 ### 1.2 让 app_project 消费 package 形式的 basekit
 
@@ -68,6 +76,15 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 cmake --build build/conan/Release
 ctest --test-dir build/conan/Release --output-on-failure
 ```
+
+如果 `basekit` 重新打包后 package 内容发生变化，不要直接复用旧的 app 构建树。至少需要重新执行：
+
+```bash
+/root/.local/bin/conan install . -of build -s compiler.cppstd=17 --build=missing
+cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/generators/conan_toolchain.cmake -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_BUILD_TYPE=Release
+```
+
+这是为了刷新 Conan 生成的 CMake 元数据，尤其是 `basekitExtras.cmake` 桥接出来的 package 态透传 target。
 
 期望结果：
 
@@ -129,6 +146,8 @@ ctest --test-dir build/conan/Release --output-on-failure
 - 生成的 Conan CMake 元数据指向 `/workspace/basekit/include`
 - 生成的 Conan CMake 元数据指向 `/workspace/basekit/build/conan/Release/lib`
 - 生成的 Conan CMake 元数据指向 `/workspace/basekit/build/conan/Release/src/.../generated`
+- 透传 target 继续来自 editable 源码树中的本地 alias
+- 透传头继续来自 `include/basekit/ext/`
 
 ### 2.4 联合开发循环
 
@@ -258,6 +277,22 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 cmake --build build/conan/Release
 ctest --test-dir build/conan/Release --output-on-failure
 ```
+
+### 4.6 basekit package 更新后的 consumer 元数据刷新
+
+如果 package 态 consumer 在 `basekit` 更新后出现异常，标准刷新方式是：
+
+```bash
+cd /workspace/app_project
+/root/.local/bin/conan install . -of build -s compiler.cppstd=17 --build=missing
+cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/generators/conan_toolchain.cmake -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_BUILD_TYPE=Release
+```
+
+常见症状：
+
+- consumer 仍然拿到旧的 `basekit` package revision
+- `basekit::cli11` 这类 package 态透传 target 没有按预期刷新
+- 新增的 `basekit/ext/` 透传头没有出现在 consumer 构建环境中
 
 当前 example 目标包括：
 

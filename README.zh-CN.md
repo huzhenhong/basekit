@@ -74,6 +74,32 @@ app_project
 - `basekit::tracy`
   - Tracy 埋点能力的透传接口 target
 
+透传分层结构：
+
+- 官方入口头位于 `include/basekit/ext/`
+  - `basekit/ext/bk_cli11.h`
+  - `basekit/ext/bk_fmt.h`
+  - `basekit/ext/bk_tracy.h`
+- 源码树和普通安装树优先依赖导出的 CMake `INTERFACE proxy`
+  - `basekit::cli11`
+  - `basekit::fmt`
+  - `basekit::tracy`
+- Conan package 消费态继续保留 `basekitExtras.cmake` 作为这些纯透传 target 的兜底桥接层
+
+package 形态下的透传 target：
+
+- `basekit::fmt`
+- `basekit::cli11`
+- `basekit::tracy`
+
+这三个 target 不再按普通 Conan library component 导出，而是通过安装到 SDK 内的 `basekitExtras.cmake` 做桥接。这样做的目的，是让 package 消费态下的纯 INTERFACE 第三方别名 target 也能稳定工作。
+
+推荐使用规则：
+
+- consumer 代码优先包含 `#include <basekit/ext/bk_*.h>`，不要直接包含第三方透传头
+- 本地构建和普通安装树优先使用导出的 `INTERFACE proxy`
+- `basekitExtras.cmake` 只作为 package 态兼容兜底层，不作为主要编写接口
+
 本地开发目录：
 
 - `examples/`
@@ -86,7 +112,9 @@ app_project
 打包特性：
 
 - 导出 CMake package config
-- 导出 Conan components
+- 为真实 SDK 库导出 Conan components：`core`、`log`、`config`
+- 为本地和普通安装树导出并安装透传用 `INTERFACE proxy`
+- 额外安装 `basekitExtras.cmake`，用于 package 态下桥接纯透传 target
 - 默认构建共享库
 - 面向 Linux / Windows 的共享库设计
 
@@ -138,6 +166,11 @@ app_project
 - `conan create`：负责 SDK 打包、测试与发布验证
 
 日常开发不再把 `conan build` 作为主入口，优先使用 `conan install` 之后显式调用 `cmake`。
+
+额外注意：
+
+- 如果 `basekit` 的 package 内容发生变化，consumer 侧需要重新执行 `conan install`，然后重新执行一次 `cmake configure`
+- 对 `basekit::cli11`、`basekit::fmt`、`basekit::tracy` 这类 package 态桥接 target，这一步尤其重要
 
 ## 8. 标准操作手册
 

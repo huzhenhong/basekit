@@ -20,6 +20,12 @@ Operational split:
 - `cmake` performs local configure and build
 - `conan create` is reserved for package creation and package validation
 
+Passthrough layering:
+
+- author-facing passthrough headers live under `include/basekit/ext/`
+- local and normal install-tree target usage relies on exported `INTERFACE proxy` targets
+- Conan package mode uses `basekitExtras.cmake` as a fallback bridge for pure passthrough targets
+
 Local optional targets:
 
 - `BASEKIT_BUILD_EXAMPLES=ON` enables `examples/`
@@ -50,6 +56,8 @@ Expected result:
 - `basekit/0.1.0` is exported to Conan cache
 - `basekit` shared libraries are packaged
 - `test_package` passes
+- packaged passthrough targets `basekit::cli11`, `basekit::fmt`, and `basekit::tracy` are provided through `basekitExtras.cmake`
+- packaged consumers can also include `basekit/ext/bk_cli11.h`, `basekit/ext/bk_fmt.h`, and `basekit/ext/bk_tracy.h`
 
 ### 1.2 Consume basekit from app_project
 
@@ -68,6 +76,15 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 cmake --build build/conan/Release
 ctest --test-dir build/conan/Release --output-on-failure
 ```
+
+If `basekit` was rebuilt or recreated with package-content changes, do not reuse an old app build tree blindly. Rerun both:
+
+```bash
+/root/.local/bin/conan install . -of build -s compiler.cppstd=17 --build=missing
+cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/generators/conan_toolchain.cmake -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_BUILD_TYPE=Release
+```
+
+This is required to refresh Conan-generated CMake metadata, including packaged passthrough targets bridged by `basekitExtras.cmake`.
 
 Expected result:
 
@@ -129,6 +146,8 @@ Expected result:
 - generated Conan CMake metadata points into `/workspace/basekit/include`
 - generated Conan CMake metadata points into `/workspace/basekit/build/conan/Release/lib`
 - generated Conan CMake metadata points into `/workspace/basekit/build/conan/Release/src/.../generated`
+- passthrough targets continue to resolve from the editable source tree aliases
+- passthrough headers continue to be available from `include/basekit/ext/`
 
 ### 2.4 Development loop
 
@@ -258,6 +277,22 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 cmake --build build/conan/Release
 ctest --test-dir build/conan/Release --output-on-failure
 ```
+
+### 4.6 Refresh consumer metadata after a basekit package update
+
+When a package-mode consumer starts failing after `basekit` changed, refresh both Conan and CMake metadata:
+
+```bash
+cd /workspace/app_project
+/root/.local/bin/conan install . -of build -s compiler.cppstd=17 --build=missing
+cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/generators/conan_toolchain.cmake -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_BUILD_TYPE=Release
+```
+
+Typical symptoms of stale metadata:
+
+- consumer still sees an older `basekit` package revision
+- packaged passthrough targets such as `basekit::cli11` do not resolve as expected
+- newly added passthrough headers under `basekit/ext/` are missing from the consumer build tree
 
 Example targets now include:
 

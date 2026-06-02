@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <CLI/CLI.hpp>
+#include <basekit/ext/bk_cli11.h>
 
 #include <string>
 

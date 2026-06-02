@@ -38,15 +38,33 @@ find_package(Tracy REQUIRED)
 
 add_library(basekit_fmt INTERFACE)
 add_library(basekit::fmt ALIAS basekit_fmt)
+target_include_directories(basekit_fmt
+    INTERFACE
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
 target_link_libraries(basekit_fmt INTERFACE fmt::fmt)
+set_target_properties(basekit_fmt PROPERTIES EXPORT_NAME fmt)
 
 add_library(basekit_cli11 INTERFACE)
 add_library(basekit::cli11 ALIAS basekit_cli11)
+target_include_directories(basekit_cli11
+    INTERFACE
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
 target_link_libraries(basekit_cli11 INTERFACE CLI11::CLI11)
+set_target_properties(basekit_cli11 PROPERTIES EXPORT_NAME cli11)
 
 add_library(basekit_tracy INTERFACE)
 add_library(basekit::tracy ALIAS basekit_tracy)
+target_include_directories(basekit_tracy
+    INTERFACE
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
 target_link_libraries(basekit_tracy INTERFACE Tracy::TracyClient)
+set_target_properties(basekit_tracy PROPERTIES EXPORT_NAME tracy)
 
 if(BASEKIT_BUILD_EXAMPLES)
     add_subdirectory(examples)
@@ -72,11 +90,35 @@ configure_package_config_file(
     INSTALL_DESTINATION ${BASEKIT_CMAKE_INSTALL_DIR}
 )
 
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/basekitExtras.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/basekitExtras.cmake
+    @ONLY
+)
+
 install(
     FILES
         ${CMAKE_CURRENT_BINARY_DIR}/basekitConfig.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/basekitConfigVersion.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/basekitExtras.cmake
     DESTINATION ${BASEKIT_CMAKE_INSTALL_DIR}
+)
+
+install(
+    TARGETS
+        basekit_fmt
+        basekit_cli11
+        basekit_tracy
+    EXPORT basekitTargets
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+install(
+    FILES
+        ${PROJECT_SOURCE_DIR}/include/basekit/ext/bk_cli11.h
+        ${PROJECT_SOURCE_DIR}/include/basekit/ext/bk_fmt.h
+        ${PROJECT_SOURCE_DIR}/include/basekit/ext/bk_tracy.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/basekit/ext
 )
 
 install(

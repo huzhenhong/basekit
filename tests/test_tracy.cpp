@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <tracy/Tracy.hpp>
+#include <basekit/ext/bk_tracy.h>
 
 #include <cstdint>
 

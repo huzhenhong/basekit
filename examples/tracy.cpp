@@ -1,4 +1,4 @@
-#include <tracy/Tracy.hpp>
+#include <basekit/ext/bk_tracy.h>
 
 #include <cstdint>
 #include <iostream>

@@ -74,6 +74,32 @@ Components:
 - `basekit::tracy`
   - passthrough interface target for Tracy instrumentation
 
+Passthrough layering:
+
+- official consumer headers live under `include/basekit/ext/`
+  - `basekit/ext/bk_cli11.h`
+  - `basekit/ext/bk_fmt.h`
+  - `basekit/ext/bk_tracy.h`
+- source-tree and normal install-tree usage rely on exported CMake `INTERFACE proxy` targets
+  - `basekit::cli11`
+  - `basekit::fmt`
+  - `basekit::tracy`
+- Conan package consumption keeps `basekitExtras.cmake` as a fallback bridge for these pure passthrough targets
+
+Packaged passthrough targets:
+
+- `basekit::fmt`
+- `basekit::cli11`
+- `basekit::tracy`
+
+These three are not exported as normal Conan library components. In packaged consumption they are bridged by `basekitExtras.cmake`, which is installed with the SDK and automatically included by Conan/CMakeDeps. The purpose is to keep package-mode consumers stable even though these targets are pure interface aliases over third-party dependencies.
+
+Recommended usage rule:
+
+- consumer code should prefer `#include <basekit/ext/bk_*.h>` over directly including third-party passthrough headers
+- local builds should see exported `INTERFACE proxy` targets first
+- package-mode consumers should treat `basekitExtras.cmake` as the compatibility fallback layer, not the primary authoring surface
+
 Local development folders:
 
 - `examples/`
@@ -86,7 +112,9 @@ Local development folders:
 Packaging behavior:
 
 - exports CMake package config
-- exports Conan components
+- exports Conan components for real SDK libraries: `core`, `log`, `config`
+- exports and installs `INTERFACE proxy` passthrough targets for local and normal install-tree use
+- installs `basekitExtras.cmake` to bridge pure passthrough targets in package mode
 - builds shared libraries by default
 - supports Linux and Windows-oriented shared library design
 
@@ -138,6 +166,11 @@ Use this split consistently:
 - `conan create`: package, test and publish the SDK artifact
 
 For day-to-day development, prefer explicit `cmake` commands after `conan install` instead of using `conan build` as the main entrypoint.
+
+Important package refresh rule:
+
+- if `basekit` package contents change, package consumers should rerun `conan install` and then rerun `cmake configure`
+- this is especially important for packaged passthrough targets such as `basekit::cli11`, `basekit::fmt`, and `basekit::tracy`
 
 ## 8. Standard Manual
 
