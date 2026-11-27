@@ -15,3 +15,6 @@ endfunction()
 
 basekit_add_benchmark(basekit_benchmark_log log_benchmark.cpp)
 target_link_libraries(basekit_benchmark_log PRIVATE basekit::log)
+
+basekit_add_benchmark(basekit_benchmark_xlog xlog_benchmark.cpp)
+target_link_libraries(basekit_benchmark_xlog PRIVATE basekit::xlog)

@@ -5,6 +5,7 @@
 #include <basekit/ext/bk_cli11.h>
 #include <basekit/ext/bk_fmt.h>
 #include <basekit/log/logger.h>
+#include <basekit/xlog/xlog.h>
 
 #include <string>
 
@@ -12,6 +13,9 @@ TEST_CASE("all components work together in one flow")
 {
     basekit::log::Logger logger{"test_all"};
     REQUIRE_NOTHROW(logger.info("starting integrated test"));
+
+    BK_XLOG_INFO("integrated test with xlog, version {}", basekit::core::version_string());
+    basekit::xlog::poll(true);
 
     CHECK(std::string{basekit::core::version_string()} == "0.1.0");
 

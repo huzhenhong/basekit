@@ -25,6 +25,7 @@ target_link_libraries(basekit_test_package
     PRIVATE
         basekit::core
         basekit::log
+        basekit::xlog
         basekit::config
 )
 

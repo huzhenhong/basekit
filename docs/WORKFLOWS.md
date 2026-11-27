@@ -1,4 +1,4 @@
-# Workflows Manual
+﻿# Workflows Manual
 
 This document is the standard operating manual for this workspace.
 
@@ -208,6 +208,7 @@ This script runs:
 ├── lib/
 │   ├── libbasekit_core.so*
 │   ├── libbasekit_log.so*
+│   ├── libbasekit_xlog.so*
 │   └── libbasekit_config.so*
 └── share/app_project/
     ├── appsettings.json
@@ -299,6 +300,7 @@ Example targets now include:
 - `basekit_example_core`
 - `basekit_example_log`
 - `basekit_example_config`
+- `basekit_example_xlog`
 - `basekit_example_fmt`
 - `basekit_example_cli11`
 - `basekit_example_tracy`
@@ -309,6 +311,7 @@ Test targets now include:
 - `basekit_test_core`
 - `basekit_test_log`
 - `basekit_test_config`
+- `basekit_test_xlog`
 - `basekit_test_fmt`
 - `basekit_test_cli11`
 - `basekit_test_tracy`
@@ -317,6 +320,7 @@ Test targets now include:
 Benchmark targets now include:
 
 - `basekit_benchmark_log`
+- `basekit_benchmark_xlog`
 
 ### 4.6 basekit local development script
 

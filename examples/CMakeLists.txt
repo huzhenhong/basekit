@@ -19,6 +19,9 @@ target_link_libraries(basekit_example_log PRIVATE basekit::log)
 basekit_add_example(basekit_example_config config.cpp)
 target_link_libraries(basekit_example_config PRIVATE basekit::config)
 
+basekit_add_example(basekit_example_xlog xlog.cpp)
+target_link_libraries(basekit_example_xlog PRIVATE basekit::xlog)
+
 basekit_add_example(basekit_example_fmt fmt.cpp)
 target_link_libraries(basekit_example_fmt PRIVATE basekit::fmt)
 
@@ -34,6 +37,7 @@ target_link_libraries(basekit_example_all
         basekit::core
         basekit::log
         basekit::config
+        basekit::xlog
         basekit::fmt
         basekit::cli11
         basekit::tracy

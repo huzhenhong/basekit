@@ -46,12 +46,14 @@ app_project
 ├── include/basekit/
 │   ├── core/version.h
 │   ├── log/logger.h
+│   ├── xlog/xlog.h
 │   └── config/config_store.h
 ├── examples/
 ├── tests/
 ├── src/
 │   ├── core/
 │   ├── log/
+│   ├── xlog/
 │   └── config/
 └── test_package/
 ```
@@ -64,6 +66,12 @@ app_project
 - `basekit::log`
   - Quill 日志封装层
   - public header 不暴露 Quill / fmt
+- `basekit::xlog`
+  - 超低延迟异步日志（吸收自自研 xlog 项目，fmtlog 的重构设计）
+  - 调用线程只做参数二进制编码并写入每线程无锁队列，后台线程解码并延迟格式化
+  - 宏 API（`BK_XLOG_INFO` 等），支持编译期级别裁剪、调用点唯一（ONCE）与限频（LIMIT）变体
+  - public header 通过 `basekit/ext/bk_fmt.h` 使用 fmt 格式串（fmt 是官方透传依赖）
+  - 仅支持 x86/x64（时间戳依赖 `rdtsc`）
 - `basekit::config`
   - `toml++` / `nlohmann_json` 配置封装层
   - public header 只暴露 `ConfigStore`
@@ -103,16 +111,16 @@ package 形态下的透传 target：
 本地开发目录：
 
 - `examples/`
-  - 用法示例目录，包含 `core.cpp`、`log.cpp`、`config.cpp`、`fmt.cpp`、`cli11.cpp`、`tracy.cpp`
+  - 用法示例目录，包含 `core.cpp`、`log.cpp`、`config.cpp`、`xlog.cpp`、`fmt.cpp`、`cli11.cpp`、`tracy.cpp`
 - `tests/`
-  - 基于 Catch2 的本地测试目录，包含 `test_core.cpp`、`test_log.cpp`、`test_config.cpp`、`test_fmt.cpp`、`test_cli11.cpp`、`test_tracy.cpp`
+  - 基于 Catch2 的本地测试目录，包含 `test_core.cpp`、`test_log.cpp`、`test_config.cpp`、`test_xlog.cpp`、`test_fmt.cpp`、`test_cli11.cpp`、`test_tracy.cpp`
 - `benchmark/`
-  - 基于 Google Benchmark 的基准目录，当前包含 `log_benchmark.cpp`
+  - 基于 Google Benchmark 的基准目录，当前包含 `log_benchmark.cpp` 与 `xlog_benchmark.cpp`
 
 打包特性：
 
 - 导出 CMake package config
-- 为真实 SDK 库导出 Conan components：`core`、`log`、`config`
+- 为真实 SDK 库导出 Conan components：`core`、`log`、`xlog`、`config`
 - 为本地和普通安装树导出并安装透传用 `INTERFACE proxy`
 - 额外安装 `basekitExtras.cmake`，用于 package 态下桥接纯透传 target
 - 默认构建共享库

@@ -31,6 +31,7 @@ set(BASEKIT_LIBRARY_OUTPUT_DIR "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}")
 add_subdirectory(src/core)
 add_subdirectory(src/log)
 add_subdirectory(src/config)
+add_subdirectory(src/xlog)
 
 find_package(fmt REQUIRED)
 find_package(CLI11 REQUIRED)

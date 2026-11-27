@@ -14,9 +14,12 @@ function(basekit_add_test target_name source_file)
         RUNTIME_OUTPUT_DIRECTORY ${BASEKIT_TESTS_RUNTIME_OUTPUT_DIR}
     )
     target_link_libraries(${target_name} PRIVATE Catch2::Catch2WithMain)
+    # Windows: test executables live in tests/bin while basekit DLLs are in bin,
+    # without DL_PATHS the discovery step cannot load the DLLs and blocks the build.
     catch_discover_tests(${target_name}
         WORKING_DIRECTORY ${BASEKIT_TESTS_RUNTIME_OUTPUT_DIR}
         TEST_PREFIX "${target_name}::"
+        DL_PATHS "${BASEKIT_RUNTIME_OUTPUT_DIR}/$<CONFIG>"
     )
 endfunction()
 
@@ -28,6 +31,9 @@ target_link_libraries(basekit_test_log PRIVATE basekit::log)
 
 basekit_add_test(basekit_test_config test_config.cpp)
 target_link_libraries(basekit_test_config PRIVATE basekit::config)
+
+basekit_add_test(basekit_test_xlog test_xlog.cpp)
+target_link_libraries(basekit_test_xlog PRIVATE basekit::xlog)
 
 basekit_add_test(basekit_test_fmt test_fmt.cpp)
 target_link_libraries(basekit_test_fmt PRIVATE basekit::fmt)
@@ -44,6 +50,7 @@ target_link_libraries(basekit_test_all
         basekit::core
         basekit::log
         basekit::config
+        basekit::xlog
         basekit::fmt
         basekit::cli11
         basekit::tracy

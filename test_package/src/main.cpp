@@ -1,6 +1,7 @@
 #include <basekit/config/config_store.h>
 #include <basekit/core/version.h>
 #include <basekit/log/logger.h>
+#include <basekit/xlog/xlog.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -69,6 +70,9 @@ int main()
     {
         return EXIT_FAILURE;
     }
+
+    BK_XLOG_INFO("xlog in package mode: version {}", basekit::core::version_string());
+    basekit::xlog::poll(true);
 
     logger.info("basekit test package passed");
     std::cout << "basekit test package passed\n";

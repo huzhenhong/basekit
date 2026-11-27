@@ -54,6 +54,7 @@ class BasekitConan(ConanFile):
             "src/core/generated",
             "src/log/generated",
             "src/config/generated",
+            "src/xlog/generated",
         ]
 
         self.cpp.build.includedirs = [source_include_dir, *generated_includedirs]
@@ -80,6 +81,13 @@ class BasekitConan(ConanFile):
         ]
         self.cpp.build.components["config"].libdirs = ["lib"]
         self.cpp.build.components["config"].bindirs = ["bin"]
+
+        self.cpp.build.components["xlog"].includedirs = [
+            source_include_dir,
+            "src/xlog/generated",
+        ]
+        self.cpp.build.components["xlog"].libdirs = ["lib"]
+        self.cpp.build.components["xlog"].bindirs = ["bin"]
 
     def requirements(self):
         self.requires("fmt/[>=10 <12]")
@@ -136,11 +144,18 @@ endif()
             include_dirs = _normalize_paths(dep_name, dep_cpp_info.includedirs)
             lib_dirs = _normalize_paths(dep_name, dep_cpp_info.libdirs)
             libs = list(dep_cpp_info.libs)
+            # 透传编译选项（如 fmt 在 MSVC 上要求 /utf-8），与 CMakeDeps 正常消费时的行为一致
+            cxxflags = list(getattr(dep_cpp_info, "cxxflags", None) or [])
 
             lines = [f"if(NOT TARGET {alias_name})", f"    add_library({alias_name} INTERFACE IMPORTED)"]
             if include_dirs:
                 lines.append(
                     f'    set_property(TARGET {alias_name} PROPERTY INTERFACE_INCLUDE_DIRECTORIES "{include_dirs}")'
+                )
+            if cxxflags:
+                joined_flags = ";".join(cxxflags)
+                lines.append(
+                    f'    set_property(TARGET {alias_name} PROPERTY INTERFACE_COMPILE_OPTIONS "{joined_flags}")'
                 )
             if lib_dirs:
                 lines.append(f'    set(_{dep_name}_lib_dirs "{lib_dirs}")')
@@ -159,12 +174,23 @@ endif()
             lines.append("endif()")
             return "\n".join(lines) + "\n"
 
+        def _render_xlog_bridge():
+            # basekit::xlog 的公开头（xlog.h/detail/*.h）直接使用 <fmt/*.h>，
+            # 而 package 模式下消费方拿不到 fmt 的 CMakeDeps 配置，
+            # 这里把 basekit::xlog 桥接到 basekit::fmt（同文件内已渲染好 include 与库路径）
+            return """if(TARGET basekit::xlog AND TARGET basekit::fmt AND NOT TARGET fmt::fmt)
+    set_property(TARGET basekit::xlog APPEND PROPERTY INTERFACE_LINK_LIBRARIES basekit::fmt)
+endif()
+"""
+
         return (
             _render_header_only_alias("basekit::cli11", "cli11")
             + "\n"
             + _render_library_alias("basekit::fmt", "fmt")
             + "\n"
             + _render_library_alias("basekit::tracy", "tracy")
+            + "\n"
+            + _render_xlog_bridge()
         )
 
     def package_info(self):
@@ -190,3 +216,7 @@ endif()
             "tomlplusplus::tomlplusplus",
             "nlohmann_json::nlohmann_json",
         ]
+
+        self.cpp_info.components["xlog"].set_property("cmake_target_name", "basekit::xlog")
+        self.cpp_info.components["xlog"].libs = ["basekit_xlog"]
+        self.cpp_info.components["xlog"].requires = ["core", "fmt::fmt"]

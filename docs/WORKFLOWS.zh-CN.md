@@ -1,4 +1,4 @@
-# 工作流手册
+﻿# 工作流手册
 
 本文档是当前工作区的标准操作手册。
 
@@ -208,6 +208,7 @@ cd /workspace/app_project
 ├── lib/
 │   ├── libbasekit_core.so*
 │   ├── libbasekit_log.so*
+│   ├── libbasekit_xlog.so*
 │   └── libbasekit_config.so*
 └── share/app_project/
     ├── appsettings.json
@@ -299,6 +300,7 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 - `basekit_example_core`
 - `basekit_example_log`
 - `basekit_example_config`
+- `basekit_example_xlog`
 - `basekit_example_fmt`
 - `basekit_example_cli11`
 - `basekit_example_tracy`
@@ -309,6 +311,7 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 - `basekit_test_core`
 - `basekit_test_log`
 - `basekit_test_config`
+- `basekit_test_xlog`
 - `basekit_test_fmt`
 - `basekit_test_cli11`
 - `basekit_test_tracy`
@@ -317,6 +320,7 @@ cmake -S . -B build/conan/Release -DCMAKE_TOOLCHAIN_FILE=build/conan/Release/gen
 当前 benchmark 目标包括：
 
 - `basekit_benchmark_log`
+- `basekit_benchmark_xlog`
 
 ### 4.6 basekit 本地开发构建脚本
 

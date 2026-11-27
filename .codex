@@ -29,6 +29,7 @@ This repository is the `basekit` SDK project in a Conan 2.x + CMake architecture
   - `basekit::core`
   - `basekit::log`
   - `basekit::config`
+  - `basekit::xlog`
   - `basekit::fmt`
   - `basekit::cli11`
   - `basekit::tracy`

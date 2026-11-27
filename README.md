@@ -46,12 +46,14 @@ Current structure:
 ├── include/basekit/
 │   ├── core/version.h
 │   ├── log/logger.h
+│   ├── xlog/xlog.h
 │   └── config/config_store.h
 ├── examples/
 ├── tests/
 ├── src/
 │   ├── core/
 │   ├── log/
+│   ├── xlog/
 │   └── config/
 └── test_package/
 ```
@@ -64,6 +66,12 @@ Components:
 - `basekit::log`
   - log facade over Quill
   - public headers do not expose Quill or fmt
+- `basekit::xlog`
+  - ultra-low-latency async logging (absorbed from the in-house xlog project, a fmtlog-derived design)
+  - caller threads only binary-encode arguments into per-thread lock-free queues; a background thread decodes and formats them later
+  - macro API (`BK_XLOG_INFO` and friends) with compile-time level stripping, once-per-call-site and rate-limited variants
+  - public headers use fmt format strings via `basekit/ext/bk_fmt.h` (fmt is an officially exposed passthrough dependency)
+  - x86/x64 only (timestamps rely on `rdtsc`)
 - `basekit::config`
   - configuration facade over `toml++` and `nlohmann_json`
   - public headers expose only `ConfigStore`
@@ -103,16 +111,16 @@ Recommended usage rule:
 Local development folders:
 
 - `examples/`
-  - usage-focused demos such as `core.cpp`, `log.cpp`, `config.cpp`, `fmt.cpp`, `cli11.cpp`, `tracy.cpp`
+  - usage-focused demos such as `core.cpp`, `log.cpp`, `config.cpp`, `xlog.cpp`, `fmt.cpp`, `cli11.cpp`, `tracy.cpp`
 - `tests/`
-  - Catch2-based local tests such as `test_core.cpp`, `test_log.cpp`, `test_config.cpp`, `test_fmt.cpp`, `test_cli11.cpp`, `test_tracy.cpp`
+  - Catch2-based local tests such as `test_core.cpp`, `test_log.cpp`, `test_config.cpp`, `test_xlog.cpp`, `test_fmt.cpp`, `test_cli11.cpp`, `test_tracy.cpp`
 - `benchmark/`
-  - Google Benchmark targets, currently including `log_benchmark.cpp`
+  - Google Benchmark targets, currently including `log_benchmark.cpp` and `xlog_benchmark.cpp`
 
 Packaging behavior:
 
 - exports CMake package config
-- exports Conan components for real SDK libraries: `core`, `log`, `config`
+- exports Conan components for real SDK libraries: `core`, `log`, `xlog`, `config`
 - exports and installs `INTERFACE proxy` passthrough targets for local and normal install-tree use
 - installs `basekitExtras.cmake` to bridge pure passthrough targets in package mode
 - builds shared libraries by default
